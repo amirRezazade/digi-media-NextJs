@@ -1,24 +1,26 @@
 import Link from "next/link";
 import MainData from "./MainData";
+import { MOVIE_SORTS, sanitizeGenre, tmdbFetch } from "@/lib/tmdb";
 export const metadata = {
   title: "digi-media | فیلم ها",
   description: "لیست فیلم‌های روز دنیا",
 };
 export default async function movie({ searchParams }) {
   const { genre, sortby } = await searchParams;
+  const safeGenre = sanitizeGenre(genre);
+  const safeSort = MOVIE_SORTS.has(sortby) ? sortby : "popularity.desc";
 
   let data = null;
   try {
-    const res = await fetch(
-      `https://api.themoviedb.org/3/discover/movie?api_key=${process.env.TMDB_API_KEY}&include_adult=false
-&vote_count.gte=100
-&vote_average.gte=1
-&popularity.gte=5
-${genre ? `&with_genres=${genre}` : ""}&sort_by=${sortby || "popularity.desc"}&page=1`,
-      {
-        next: { revalidate: 604800 },
-      },
-    );
+    const res = await tmdbFetch("discover/movie", {
+      include_adult: "false",
+      "vote_count.gte": "100",
+      "vote_average.gte": "1",
+      "popularity.gte": "5",
+      ...(safeGenre ? { with_genres: safeGenre } : {}),
+      sort_by: safeSort,
+      page: "1",
+    });
     data = await res.json();
   } catch (err) {
     throw new Error("خطا در دریافت اطلاعات!" + err);

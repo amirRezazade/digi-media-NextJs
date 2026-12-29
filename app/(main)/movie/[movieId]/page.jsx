@@ -1,21 +1,25 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import RecommendationsSwiper from "@/components/Recommendations/RecommendationsSwiper";
 import Trailer from "@/components/trailer/Trailer";
 import Filters from "@/components/filters/Filters";
 import HeaderPoster from "@/components/cart/HeaderPoster";
 import Credits from "@/components/credits/Credits";
-import NotFound from "@/components/NotFound";
 import GenreBtn from "@/components/GenreBtn";
+import { isValidId, tmdbFetch } from "@/lib/tmdb";
 
 export async function getMovie(id) {
-  let res = await fetch(`https://api.themoviedb.org/3/movie/${id}?api_key=${process.env.TMDB_API_KEY}&language=fa&append_to_response=credits,videos`, {
-    next: { revalidate: 604800 },
+  if (!isValidId(id)) return null;
+  let res = await tmdbFetch(`movie/${id}`, {
+    language: "fa",
+    append_to_response: "credits,videos",
   });
   return res.json();
 }
 export async function generateMetadata({ params }) {
   const { movieId } = await params;
   let data = await getMovie(movieId);
+  if (!data) return {};
 
   return {
     title: `digi-media | ${data ? data.original_title : ""}`,
@@ -25,16 +29,20 @@ export async function generateMetadata({ params }) {
 
 export default async function movieId({ params }) {
   let { movieId } = await params;
+  if (!isValidId(movieId)) notFound();
   let data = null;
   let recommendations = null;
   try {
     data = await getMovie(movieId);
+  } catch (err) {
+    throw new Error(err);
+  }
 
-    if (data?.status_code == 34) return <NotFound />;
+  if (!data || data?.status_code == 34) notFound();
+
+  try {
     //------------ get recommendationsResponse -----------
-    let recommendationsRes = await fetch(`https://api.themoviedb.org/3/movie/${movieId}/recommendations?api_key=${process.env.TMDB_API_KEY}`, {
-      next: { revalidate: 604800 },
-    });
+    let recommendationsRes = await tmdbFetch(`movie/${movieId}/recommendations`);
     let recommendationsResponse = await recommendationsRes.json();
     let list = recommendationsResponse.results;
     const randomFive = list.filter((item) => item.poster_path && item.backdrop_path).slice(0, 6);

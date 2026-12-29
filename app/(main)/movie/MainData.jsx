@@ -45,11 +45,7 @@ export default function MainData({ data }) {
       setIsFetching(true);
       setRetry(false);
       // /api/tmdb/discover/movie?...
-      const res = await fetch(`/api/tmdb/discover/movie?include_adult=false
-  &vote_count.gte=100
-  &vote_average.gte=1
-  &popularity.gte=5
-  ${activeGenre !== "all" ? `&with_genres=${activeGenre}` : ""}&sort_by=${sortby || "popularity.desc"}&page=${pageRef.current}`);
+      const res = await fetch(`/api/tmdb/discover/movie?include_adult=false&vote_count.gte=100&vote_average.gte=1&popularity.gte=5${activeGenre !== "all" ? `&with_genres=${activeGenre}` : ""}&sort_by=${sortby || "popularity.desc"}&page=${pageRef.current}`);
       const response = await res.json();
       if (!res.ok) setRetry(true);
       else {

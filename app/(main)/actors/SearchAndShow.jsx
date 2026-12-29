@@ -49,7 +49,7 @@ export default function SearchAndShow({ data }) {
     try {
       setIsFetching(true);
       setRetry(false);
-      const res = !query ? await fetch(`api/tmdb/person/popular?page=${pageRef.current}`) : await fetch(`api/tmdb/search/person?query=${encodeURIComponent(query.trim())}&page=${pageRef.current}`);
+      const res = !query ? await fetch(`/api/tmdb/person/popular?page=${pageRef.current}`) : await fetch(`/api/tmdb/search/person?query=${encodeURIComponent(query.trim())}&page=${pageRef.current}`);
       const response = await res.json();
       if (!res.ok) setRetry(true);
       else {

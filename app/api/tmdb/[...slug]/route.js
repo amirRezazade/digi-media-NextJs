@@ -1,30 +1,90 @@
 // app/api/tmdb/[...slug]/route.js
-// یه پروکسی عمومی و امن برای TMDB.
-// کلید API فقط اینجا (سمت سرور) خونده می‌شه و هرگز به کلاینت نمی‌ره.
-import { NextResponse } from "next/server";
+// پروکسی محدودشده TMDB: کلید API فقط سمت سرور خونده می‌شود و فقط اندپوینت‌ها و
+// پارامترهای مورد استفاده واقعی برنامه اجازه دارند (جلوگیری از open proxy و پر شدن کش).
 
-// فقط این پیشوندهای TMDB اجازه داده می‌شن → جلوگیری از "open proxy"
-const ALLOWED_PREFIXES = ["search/", "discover/", "person/", "movie/", "tv/", "trending/"];
+import { NextResponse } from "next/server";
+import { MOVIE_SORTS, TV_SORTS, sanitizeGenre, sanitizePage, sanitizeQuery } from "@/lib/tmdb";
+
+const ALLOWED_PATHS = [
+  /^discover\/(movie|tv)$/,
+  /^search\/(multi|movie|tv|person)$/,
+  /^person\/popular$/,
+  /^(movie|tv)\/\d{1,10}$/,
+  /^(movie|tv)\/\d{1,10}\/videos$/,
+];
+
+const ALLOWED_PARAMS = new Set([
+  "page",
+  "query",
+  "include_adult",
+  "with_genres",
+  "with_origin_country",
+  "sort_by",
+  "vote_count.gte",
+  "vote_average.gte",
+  "vote_average.lte",
+  "popularity.gte",
+  "primary_release_date.gte",
+  "primary_release_date.lte",
+  "first_air_date.gte",
+  "first_air_date.lte",
+]);
 
 export async function GET(request, { params }) {
   const { slug } = await params;
-  const path = slug.join("/"); // مثلاً "search/movie" یا "movie/123/videos"
+  const path = slug.join("/");
 
-  const allowed = ALLOWED_PREFIXES.some((p) => path.startsWith(p));
-  if (!allowed) {
+  if (!ALLOWED_PATHS.some((pattern) => pattern.test(path))) {
     return NextResponse.json({ status_message: "Endpoint not allowed" }, { status: 403 });
   }
 
-  // تمام پارامترهایی که کلاینت فرستاده رو نگه می‌داریم،
-  // فقط کلید رو اینجا تزریق می‌کنیم (مقدار سرور همیشه اولویته).
-  const { searchParams } = new URL(request.url);
-  searchParams.set("api_key", process.env.TMDB_API_KEY);
+  const apiKey = process.env.TMDB_API_KEY;
+  if (!apiKey) {
+    return NextResponse.json({ status_message: "API key not configured" }, { status: 500 });
+  }
 
-  const tmdbUrl = `https://api.themoviedb.org/3/${path}?${searchParams.toString()}`;
+  const searchParams = new URL(request.url).searchParams;
 
-  // کش ۱ ساعته → کمتر دست به TMDB می‌زنیم و سریع‌تریم
-  const res = await fetch(tmdbUrl, { next: { revalidate: 3600 } });
-  const data = await res.json();
+  // پارامترهای ناشناخته رو دور می‌ریزیم تا هر URL تصادفی یک کلید کش جدا نسازد
+  for (const key of [...searchParams.keys()]) {
+    if (!ALLOWED_PARAMS.has(key)) searchParams.delete(key);
+  }
 
-  return NextResponse.json(data);
+  if (searchParams.has("page")) {
+    searchParams.set("page", String(sanitizePage(searchParams.get("page"))));
+  }
+  if (searchParams.has("query")) {
+    const query = sanitizeQuery(searchParams.get("query"));
+    if (query) searchParams.set("query", query);
+    else searchParams.delete("query");
+  }
+  if (searchParams.has("with_genres")) {
+    const genre = sanitizeGenre(searchParams.get("with_genres"));
+    if (genre) searchParams.set("with_genres", genre);
+    else searchParams.delete("with_genres");
+  }
+  if (searchParams.has("sort_by")) {
+    const validSorts = path === "discover/tv" ? TV_SORTS : MOVIE_SORTS;
+    if (!validSorts.has(searchParams.get("sort_by"))) {
+      searchParams.set("sort_by", "popularity.desc");
+    }
+  }
+  for (const [key, value] of [...searchParams.entries()]) {
+    if (value.length > 60) searchParams.set(key, value.slice(0, 60));
+  }
+
+  searchParams.set("api_key", apiKey);
+
+  // بدون کش روی سرور: درخواست‌های عمومی نباید Data Cache را پر کنند
+  try {
+    const res = await fetch(`https://api.themoviedb.org/3/${path}?${searchParams.toString()}`, {
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      return NextResponse.json({ status_message: "Upstream error" }, { status: res.status });
+    }
+    return NextResponse.json(await res.json());
+  } catch {
+    return NextResponse.json({ status_message: "Upstream unavailable" }, { status: 502 });
+  }
 }

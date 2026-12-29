@@ -1,18 +1,19 @@
 import ActorProfile from "@/components/cart/ActorProfile";
 import ActorCredits from "./ActorCredits";
 import Link from "next/link";
-import NotFound from "@/components/NotFound";
+import { notFound } from "next/navigation";
+import { isValidId, tmdbFetch } from "@/lib/tmdb";
 
 export async function getActor(id) {
-  let res = await fetch(`https://api.themoviedb.org/3/person/${id}?api_key=${process.env.TMDB_API_KEY}`, {
-    next: { revalidate: 604800 },
-  });
+  if (!isValidId(id)) return null;
+  let res = await tmdbFetch(`person/${id}`);
 
   return res.json();
 }
 export async function generateMetadata({ params }) {
   const { actorsId } = await params;
   let data = await getActor(actorsId);
+  if (!data) return {};
 
   return {
     title: `digi-media | ${data ? data.name : ""}`,
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }) {
 
 export default async function page({ params, searchParams }) {
   const { actorsId } = await params;
+  if (!isValidId(actorsId)) notFound();
   const sp = new URLSearchParams(await searchParams);
   const pageParam = Number(sp?.get("page")) || 1;
   const isCast = !sp?.get("crew");
@@ -30,17 +32,21 @@ export default async function page({ params, searchParams }) {
   let credits = null;
   try {
     data = await getActor(actorsId);
+  } catch (err) {
+    throw new Error("خطا در دریافت اطلاعات!" + err);
+  }
+  if (!data || data?.status_code == 34) notFound();
 
-    let year = new Date().getFullYear();
-    if (data.deathday) {
-      age = data.deathday.slice(0, 4) - data.birthday.slice(0, 4);
-    } else {
-      age = data.birthday ? year - data.birthday.slice(0, 4) : "";
-    }
-    if (data?.status_code == 34) return <NotFound />;
+  let year = new Date().getFullYear();
+  if (data.deathday) {
+    age = data.deathday.slice(0, 4) - data.birthday.slice(0, 4);
+  } else {
+    age = data.birthday ? year - data.birthday.slice(0, 4) : "";
+  }
 
-    let creditsRes = await fetch(`https://api.themoviedb.org/3/person/${actorsId}/combined_credits?api_key=${process.env.TMDB_API_KEY}&include_adult=false`, {
-      next: { revalidate: 604800 },
+  try {
+    let creditsRes = await tmdbFetch(`person/${actorsId}/combined_credits`, {
+      include_adult: "false",
     });
     credits = await creditsRes.json();
   } catch (err) {

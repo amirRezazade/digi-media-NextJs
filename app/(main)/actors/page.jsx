@@ -1,20 +1,19 @@
 import Link from "next/link";
 import SearchAndShow from "./SearchAndShow";
+import { sanitizePage, sanitizeQuery, tmdbFetch } from "@/lib/tmdb";
 export const metadata = {
   title: "digi-media | بازیگرها",
   description: "لیست باریگرهای محبوب",
 };
 export default async function page({ searchParams }) {
-  let { query } = await searchParams;
+  let { query, page } = await searchParams;
+  const safeQuery = sanitizeQuery(query);
+  const safePage = sanitizePage(page);
   let response = null;
   try {
-    const res = !query
-      ? await fetch(`https://api.themoviedb.org/3/person/popular?api_key=${process.env.TMDB_API_KEY}&page=1`, {
-          next: { revalidate: 604800 },
-        })
-      : await fetch(`https://api.themoviedb.org/3/search/person?api_key=${process.env.TMDB_API_KEY}&query=${encodeURIComponent(query)}&page=1`, {
-          next: { revalidate: 604800 },
-        });
+    const res = !safeQuery
+      ? await tmdbFetch("person/popular", { page: String(safePage) })
+      : await tmdbFetch("search/person", { query: safeQuery, page: String(safePage) });
     response = await res.json();
   } catch (err) {
     throw new Error(err);

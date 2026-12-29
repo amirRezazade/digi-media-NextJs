@@ -58,7 +58,7 @@ export default function Search(params) {
     }
   }, [searchParams]);
 
-  function handleSearch() {
+  function handleSearch(nextPage = page) {
     scrollRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     setItems([]);
     setIsLoading(true);
@@ -73,7 +73,7 @@ export default function Search(params) {
     if (toYear) params.set("toYear", toYear);
     if (fromRate) params.set("fromRate", fromRate);
     if (toRate) params.set("toRate", toRate);
-    if (page != 1) params.set("page", page);
+    if (nextPage != 1) params.set("page", nextPage);
     router.push(`/search?${params.toString()}`, { scroll: false });
   }
   async function searchMovie() {
@@ -168,17 +168,14 @@ export default function Search(params) {
   }
   function resetPage() {
     setPage(1);
-    handleSearch();
+    handleSearch(1);
   }
-  useEffect(() => {
-    handleSearch();
-  }, [page]);
 
   return (
     <>
       <Form query={query} onQuery={setQuery} resetPage={resetPage} type={type} onType={setType} genre={genre} onGenre={setGenre} country={country} onCountry={setCountry} sort={sort} onSort={setSort} fromYear={fromYear} onFromYear={setFromYear} toYear={toYear} onToYear={setToYear} fromRate={fromRate} onFromRate={setFromRate} toRate={toRate} onToRate={setToRate} dubbed={dubbed} onDubbed={setDubbed} subtitled={subtitled} onSubtitled={setSubtitled} />
       <ShowList type={type} isLoading={isLoading} scrollRef={scrollRef} query={query} error={error} items={items} handleSearch={handleSearch} />
-      {totalPage > 1 && <Pagination page={page} totalPage={totalPage} onPage={setPage} />}
+      {totalPage > 1 && <Pagination page={page} totalPage={totalPage} onPage={(nextPage) => { setPage(nextPage); handleSearch(nextPage); }} />}
     </>
   );
 }
