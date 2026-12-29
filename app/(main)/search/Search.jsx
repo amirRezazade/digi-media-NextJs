@@ -153,7 +153,7 @@ export default function Search(params) {
   }
   async function SearchByQuery(type) {
     try {
-      const response = await fetch(`/api/tmdb/search/${type}?query=${query}&page=${page}&include_adult=false`);
+      const response = await fetch(`/api/tmdb/search/${type}?query=${encodeURIComponent(query)}&page=${page}&include_adult=false`);
       let res = await response.json();
       if (!response.ok) setError(true);
       else setError(false);

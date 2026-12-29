@@ -45,14 +45,18 @@ export default function Profile() {
   useEffect(() => {
     document.title = "digi-media | profile";
     function getCookie(name) {
-      const value = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith(`${name}=`))
-        ?.split("=")[1];
-      return value ? JSON.parse(decodeURIComponent(value)) : null;
+      try {
+        const value = document.cookie
+          .split("; ")
+          .find((row) => row.startsWith(`${name}=`))
+          ?.split("=")[1];
+        return value ? JSON.parse(decodeURIComponent(value)) : {};
+      } catch {
+        return {};
+      }
     }
 
-    const user = getCookie("user");
+    const user = getCookie("user") || {};
     const safeUser = {
       name: user.name ?? "",
       email: user.email ?? "",

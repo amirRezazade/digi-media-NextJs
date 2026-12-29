@@ -16,8 +16,14 @@ export default function MainData({ data }) {
   let [isFetching, setIsFetching] = useState(false);
   let pageRef = useRef(2);
   let bottomRef = useRef(null);
+  let firstRenderRef = useRef(true);
+  let isFetchingRef = useRef(false);
 
   useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
     setIsLoading(true);
     const params = new URLSearchParams(searchParams);
     activeGenre !== "all" ? params.set("genre", activeGenre) : params.delete("genre");
@@ -33,7 +39,7 @@ export default function MainData({ data }) {
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting && data.total_pages >= pageRef.current) {
+      if (entries[0].isIntersecting && !isFetchingRef.current && data.total_pages > pageRef.current) {
         loadMore();
       }
     });
@@ -41,6 +47,8 @@ export default function MainData({ data }) {
     return () => observer.disconnect();
   }, [data]);
   const loadMore = async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
     try {
       setIsFetching(true);
       setRetry(false);
@@ -56,6 +64,7 @@ export default function MainData({ data }) {
     } catch {
       setRetry(true);
     } finally {
+      isFetchingRef.current = false;
       setIsFetching(false);
     }
   };

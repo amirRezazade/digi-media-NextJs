@@ -6,7 +6,7 @@ import Filters from "@/components/filters/Filters";
 import HeaderPoster from "@/components/cart/HeaderPoster";
 import Credits from "@/components/credits/Credits";
 import GenreBtn from "@/components/GenreBtn";
-import { isValidId, tmdbFetch } from "@/lib/tmdb";
+import { isValidId, tmdbFetch, tmdbImage } from "@/lib/tmdb";
 
 export async function getSerie(id) {
   if (!isValidId(id)) return null;
@@ -55,7 +55,7 @@ export default async function SeriesId({ params }) {
   return (
     <>
       <header className="">
-        <div className=" bg-no-repeat bg-cover bg-center xl:bg-size-[80%_100%] xl:bg-top-left" style={{ backgroundImage: `url(https://image.tmdb.org/t/p/original/${data?.backdrop_path}) , url('/images/default-bg.jpg')` }}>
+        <div className=" bg-no-repeat bg-cover bg-center xl:bg-size-[80%_100%] xl:bg-top-left" style={{ backgroundImage: `url(${tmdbImage(data?.backdrop_path, "w1280", "/images/default-bg.jpg")}) , url('/images/default-bg.jpg')` }}>
           <div className="px-4 py-6 md:py-10 lg:px-13 bg-linear-to-r from-gray-950/10 to-gray-950 to-80%">
             <div className="flex items-center gap-1 text-[11px] text-gray-300">
               <span>

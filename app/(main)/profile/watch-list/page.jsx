@@ -2,6 +2,7 @@
 import Cart from "@/components/cart/Cart";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { isValidId } from "@/lib/tmdb";
 export default function watchList(params) {
   const [filterType, setFilterType] = useState("all");
   const watchListRef = useRef([null]);
@@ -50,7 +51,15 @@ export default function watchList(params) {
 
   function getWatchlist() {
     if (typeof window === "undefined") return { movie: [], series: [] };
-    return JSON.parse(localStorage.getItem("watchlist") || '{"movie":[],"series":[]}');
+    try {
+      const parsed = JSON.parse(localStorage.getItem("watchlist") || '{"movie":[],"series":[]}');
+      return {
+        movie: Array.isArray(parsed?.movie) ? parsed.movie.filter(isValidId).slice(0, 50) : [],
+        series: Array.isArray(parsed?.series) ? parsed.series.filter(isValidId).slice(0, 50) : [],
+      };
+    } catch {
+      return { movie: [], series: [] };
+    }
   }
 
   return (

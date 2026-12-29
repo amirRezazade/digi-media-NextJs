@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import GenreBtn from "../GenreBtn";
 import { useState } from "react";
+import { tmdbImage } from "@/lib/tmdb";
 export default function GrowCart({ item, type }) {
   let [loaded, setLoaded] = useState(false);
 
@@ -12,7 +13,7 @@ export default function GrowCart({ item, type }) {
         <div className={`w-full h-full overflow-hidden relative ${!loaded ? "shimmer" : ""}`}>
           <Image
             className="w-full h-full object-cover  lg:group-hover:opacity-0 transition-opacity duration-600"
-            src={`https://image.tmdb.org/t/p/original${item.poster_path}_medium`}
+            src={tmdbImage(item.poster_path, "w342")}
             alt={item.name ? item.name : item.title}
             width={200}
             height={288}
@@ -22,7 +23,7 @@ export default function GrowCart({ item, type }) {
             onLoad={() => setLoaded(true)}
           />
         </div>
-        <div className={`absolute top-0 left-0  bg-center bg-cover w-full min-h-full  rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-600 `} style={{ backgroundImage: `url(https://image.tmdb.org/t/p/original${item.backdrop_path}_low) , url(https://image.tmdb.org/t/p/original${item.poster_path}_medium)` }}>
+        <div className={`absolute top-0 left-0  bg-center bg-cover w-full min-h-full  rounded-md opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-[opacity,visibility] duration-600 `} style={{ backgroundImage: `url(${tmdbImage(item.backdrop_path, "w780", "/images/default-bg.jpg")}) , url(${tmdbImage(item.poster_path, "w342")})` }}>
           <div className="absolute top-0 left-0 flex flex-col justify-between  w-full min-h-full bg-black/60 px-3 py-3.5">
             <div className=" flex justify-between items-center">
               <span className="flex items-center gap-0.5 text-gray-300">

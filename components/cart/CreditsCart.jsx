@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { tmdbImage } from "@/lib/tmdb";
 
 export default function CreditsCart({ elem }) {
   let [loaded, setLoaded] = useState(false);
@@ -14,7 +15,7 @@ export default function CreditsCart({ elem }) {
             width={180}
             height={270}
             className={`object-cover w-full h-full ${!loaded ? "shimmer" : ""}`}
-            src={`https://image.tmdb.org/t/p/original/${elem.poster_path}_medium`}
+            src={tmdbImage(elem.poster_path, "w342")}
             alt={elem.name || ""}
             onError={(e) => {
               e.target.src = "/images/default_poster.jpg";

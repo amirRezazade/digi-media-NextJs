@@ -13,15 +13,29 @@ export default function AddToWatchListBtn({ type, id }) {
 
   function addToWatchList() {
     const watchlist = watchlistRef.current;
-    setIsInWatchList(!isInWatchList);
-    if (type == "movie") !watchlist.movie.includes(id) ? watchlist.movie?.push(id) : (watchlist.movie = watchlist.movie?.filter((el) => el !== id));
-    else !watchlist.series?.includes(id) ? watchlist.series?.push(id) : (watchlist.series = watchlist.series?.filter((el) => el !== id));
+    const list = type == "movie" ? watchlist.movie : watchlist.series;
+    if (list.includes(id)) {
+      if (type == "movie") watchlist.movie = list.filter((el) => el !== id);
+      else watchlist.series = list.filter((el) => el !== id);
+      setIsInWatchList(false);
+    } else if (list.length < 50) {
+      list.push(id);
+      setIsInWatchList(true);
+    }
     localStorage.setItem("watchlist", JSON.stringify(watchlist));
   }
 
   function getWatchlist() {
     if (typeof window === "undefined") return { movie: [], series: [] };
-    return JSON.parse(localStorage.getItem("watchlist") || '{"movie":[],"series":[]}');
+    try {
+      const parsed = JSON.parse(localStorage.getItem("watchlist") || '{"movie":[],"series":[]}');
+      return {
+        movie: Array.isArray(parsed?.movie) ? parsed.movie : [],
+        series: Array.isArray(parsed?.series) ? parsed.series : [],
+      };
+    } catch {
+      return { movie: [], series: [] };
+    }
   }
   return (
     <button className={`absolute top-1/1 left-1/2 -translate-1/2 flex justify-center items-center border border-orange-400  transition-colors duration-300  rounded-full w-10 h-10  ${isInWatchList ? "bg-orange-400 fill-white" : "backdrop-blur-xs hover:bg-orange-400 fill-transparent "}`} onClick={addToWatchList}>

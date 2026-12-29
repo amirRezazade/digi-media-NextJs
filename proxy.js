@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-export const runtime = "nodejs";
-export function middleware(request) {
+export function proxy(request) {
   const user = request.cookies.get("user");
   const isLoginPage = request.nextUrl.pathname === "/auth";
 
